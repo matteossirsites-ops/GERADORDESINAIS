@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Sinais Mines + Jogo 💎</title>
+
+<style>
+body{
+    background:radial-gradient(circle at top,#020617,#000);
+    font-family:Arial,sans-serif;
+    color:#fff;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:20px;
+    position:relative;
+    user-select:text;
+    -webkit-user-select:text;
+    -moz-user-select:text;
+    -ms-user-select:text;
+}
+.container{
+    width:380px;
+    background:#020617;
+    border-radius:16px;
+    padding:20px;
+    border:2px solid #22d3ee;
+    box-shadow:0 0 25px rgba(34,211,238,.35);
+    text-align:center;
+    margin-bottom:20px;
+    user-select:text;
+}
+h1{color:#22d3ee}
+.contador{color:#38bdf8;font-weight:bold}
+.info{color:#cbd5f5;margin-bottom:10px}
+
+.historico{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.dot{width:14px;height:14px;border-radius:50%}
+.win{background:#22c55e;box-shadow:0 0 6px #22c55e}
+.loss{background:#ef4444;box-shadow:0 0 6px #ef4444}
+
+.aviso{
+    background:#450a0a;
+    border:1px solid #ef4444;
+    color:#fecaca;
+    padding:12px;
+    border-radius:12px;
+    display:none;
+    margin-bottom:10px;
+    user-select:text;
+}
+.aviso button{
+    margin-top:6px;
+    width:48%;
+    padding:8px;
+    border:none;
+    border-radius:6px;
+    font-weight:bold;
+    cursor:pointer;
+}
+.aviso .parar{background:#dc2626;color:#fff;position:relative;}
+.aviso .parar span{display:block;font-size:8px; opacity:0.4; margin-top:4px;}
+.aviso .continuar{background:#16a34a;color:#fff;}
+
+.risco{font-weight:bold}
+.baixo{color:#22c55e}
+.medio{color:#facc15}
+.alto{color:#ef4444}
+.altissimo{color:#ff0000;text-shadow:0 0 8px red}
+
+.bombas{color:#38bdf8;font-weight:bold}
+
+.dev{font-size:12px;font-weight:bold;animation:pulse 1.5s infinite}
+.dev a{color:#22d3ee;text-decoration:none}
+@keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.1);opacity:.7}100%{transform:scale(1)}}
+
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}
+.cell{background:#1e293b;border-radius:6px;height:42px;display:flex;align-items:center;justify-content:center;font-size:20px;user-select:text;}
+.diamond{background:radial-gradient(circle,#22d3ee,#0ea5e9);box-shadow:0 0 8px #22d3ee}
+
+button{
+    width:100%;
+    padding:14px;
+    border:none;
+    border-radius:10px;
+    font-weight:bold;
+    margin-top:8px
+}
+#b{background:linear-gradient(#22d3ee,#0ea5e9);color:#020617}
+.btn-win{background:#16a34a;color:#fff}
+.btn-loss{background:#dc2626;color:#fff}
+
+.reset-btn{
+    background:#64748b;
+    color:#fff;
+    font-size:12px;
+    padding:4px 8px;
+    border-radius:6px;
+    margin-bottom:6px;
+    border:none;
+    cursor:pointer;
+}
+
+.versao{
+    font-size:10px;
+    color:#64748b;
+    opacity:.7;
+    margin-top:6px;
+}
+
+iframe{
+    border:none;
+    width:360px;
+    height:700px;
+    margin-top:20px;
+    border-radius:12px;
+}
+.linkGame{
+    display:block;
+    margin-top:10px;
+    font-size:18px;
+    color:#0ea5e9;
+    text-decoration:underline;
+}
+</style>
+</head>
+
+<body>
+
+<!-- CONTAINER DE SINAIS -->
+<div class="container">
+<h1>💎 Sinais Mines 💎</h1>
+
+<div class="contador" id="c"></div>
+<div class="info" id="i"></div>
+
+<button class="reset-btn" onclick="resetHistorico()">RESET HISTÓRICO</button>
+
+<div class="historico" id="h"></div>
+
+<div class="aviso" id="a">
+SEQUÊNCIA DE LOSS DETECTADA!<br>
+<b>PARE! CONTINUE DEPOIS...</b>
+<br>
+<button id="btnParar" class="parar" onclick="parar()">PARAR <span>(Bloquear 30min)</span></button>
+<button class="continuar" onclick="continuar()">CONTINUAR</button>
+</div>
+
+<div id="s"></div>
+
+<button id="b" onclick="g()">GERAR SINAL</button>
+
+<div id="wl" style="display:none">
+<button class="btn-win" onclick="r(1)">WIN</button>
+<button class="btn-loss" onclick="r(0)">LOSS</button>
+</div>
+
+<div class="versao">Versão: 1.7</div>
+</div>
+
+<!-- JOGO MINES -->
+<h1>💎 Jogo Mines 💎</h1>
+<iframe
+  src="https://www.spicy-5.com/c-ec9Bl5Yd?lang=pt"
+  sandbox="allow-scripts allow-same-origin"
+></iframe>
+
+<a class="linkGame" href="https://www.spicy-5.com/c-ec9Bl5Yd?lang=pt" target="_blank">
+Abrir Bet Diretamente
+</a>
+
+<script>
+(function(){
+const S=[3,5,2,4,3,3,6,5,2,4,3,2,6];
+let I=0,X=+localStorage.g||0;
+let lossSeq=0;
+let bloqueado10s=false, tempo10s=0, timer10s=null;
+let bloqueadoParar=false, timerParar=null;
+
+const b=document.getElementById("b"),
+      i=document.getElementById("i"),
+      s=document.getElementById("s"),
+      c=document.getElementById("c"),
+      h=document.getElementById("h"),
+      wl=document.getElementById("wl"),
+      a=document.getElementById("a"),
+      btnParar=document.getElementById("btnParar");
+
+c.innerText="Sinais Gerados: "+X;
+
+// -------- BLOQUEIO EM TEMPO REAL (mesmo fechando o site) --------
+function checkBloqueioParar(){
+    const bloqueio = localStorage.getItem("bloqueioParar");
+    if(bloqueio){
+        const fim = parseInt(bloqueio);
+        const agora = Math.floor(Date.now()/1000);
+        let restante = fim - agora;
+        if(restante>0){
+            iniciarBloqueioParar(restante);
+        } else {
+            localStorage.removeItem("bloqueioParar");
+        }
+    }
+}
+checkBloqueioParar();
+
+// 10s de bloqueio após gerar sinal
+function iniciarBloqueio10s(){
+    if(bloqueadoParar || a.style.display=="block") return;
+    bloqueado10s=true;
+    tempo10s=10;
+    b.disabled=true;
+    b.innerText="AGUARDE 10s";
+
+    timer10s=setInterval(()=>{
+        tempo10s--;
+        if(a.style.display!="block"){ 
+            b.innerText="AGUARDE "+tempo10s+"s";
+        }
+        if(tempo10s<=0){
+            clearInterval(timer10s);
+            bloqueado10s=false;
+            if(!bloqueadoParar && a.style.display!="block"){
+                b.disabled=false;
+                b.innerText="GERAR SINAL";
+            }
+        }
+    },1000);
+}
+
+window.g=function(){
+    if(bloqueado10s || bloqueadoParar || b.disabled) return;
+
+    s.innerHTML="";
+    if(I>=S.length) I=0;
+    m(S[I++]);
+    X++;
+    localStorage.g = X;
+    c.innerText="Sinais Gerados: "+X;
+
+    b.style.display="none";
+    wl.style.display="block";
+
+    iniciarBloqueio10s();
+}
+
+window.r=function(w){
+    let d=document.createElement("div");
+    d.className="dot "+(w?"win":"loss");
+    h.appendChild(d);
+
+    if(w){
+        lossSeq=0;
+    }else{
+        lossSeq++;
+        if(lossSeq>=3){
+            a.style.display="block";
+            b.disabled = true;
+        }
+    }
+
+    wl.style.display="none";
+    b.style.display="block";
+    b.disabled = bloqueado10s || bloqueadoParar || a.style.display=="block";
+
+    i.innerText="Clique para gerar o próximo sinal";
+}
+
+// Reset histórico e sinais
+window.resetHistorico=function(){
+    h.innerHTML="";
+    s.innerHTML="";
+    lossSeq=0;
+    I=0;
+    X=0;
+    localStorage.removeItem("g");
+    i.innerText="Histórico resetado!";
+    setTimeout(()=>i.innerText="",3000);
+}
+
+// -------- Funções PARAR/CONTINUAR --------
+function iniciarBloqueioParar(segundos){
+    bloqueadoParar=true;
+    b.disabled=true;
+    let fim = Math.floor(Date.now()/1000) + segundos;
+    localStorage.setItem("bloqueioParar", fim);
+
+    if(timerParar) clearInterval(timerParar);
+
+    timerParar=setInterval(()=>{
+        let restante = fim - Math.floor(Date.now()/1000);
+        if(restante>0){
+            b.innerText = "BLOQUEADO "+restante+"s";
+        } else {
+            clearInterval(timerParar);
+            bloqueadoParar=false;
+            b.disabled=false;
+            b.innerText="GERAR SINAL";
+            localStorage.removeItem("bloqueioParar");
+        }
+    },1000);
+}
+
+window.parar=function(){
+    a.style.display="none";
+    iniciarBloqueioParar(1800); // 30 minutos
+}
+
+window.continuar=function(){
+    a.style.display="none";
+    b.disabled = bloqueadoParar; // libera se PARAR não ativo
+}
+
+// Gerar o grid
+function m(qt){
+    let d=document.createElement("div");
+
+    let r=document.createElement("div");
+    r.className="risco "+(qt<=2?"baixo":qt<=4?"medio":qt<=5?"alto":"altissimo");
+    r.innerText=qt<=2?"RISCO BAIXO":qt<=4?"RISCO MÉDIO":qt<=5?"RISCO ALTO":"RISCO ALTÍSSIMO";
+
+    let bm=document.createElement("div");
+    bm.className="bombas";
+    bm.innerText="MÁXIMO 4 BOMBAS";
+
+    let dv=document.createElement("div");
+    dv.className="dev";
+    dv.innerHTML=`<a href="instagram://user?username=matteossir" onclick="setTimeout(()=>{location.href='https://www.instagram.com/matteossir'},300)">DEV.@MATTEOSSIR</a>`;
+
+    let g=document.createElement("div");
+    g.className="grid";
+
+    let p=[];
+    while(p.length<qt){
+        let x=Math.floor(Math.random()*25);
+        !p.includes(x)&&p.push(x);
+    }
+
+    for(let i=0;i<25;i++){
+        let c=document.createElement("div");
+        c.className="cell";
+        c.innerText=p.includes(i)?"💎":"?";
+        p.includes(i)&&c.classList.add("diamond");
+        g.appendChild(c);
+    }
+
+    d.append(r,bm,dv,g);
+    s.appendChild(d);
+}
+})();
+</script>
+</body>
+</html>
